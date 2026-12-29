@@ -5,7 +5,7 @@
 # If something fails, look at /var/log/cloud-init-output.log
 set -euo pipefail
 
-REPO_URL="https://github.com/YOUR-TEAM/YOUR-REPO.git"  # TODO(AWS): the Git repository to clone
+REPO_URL="REPO_URL="https://github.com/AgentP25/Cloud-Computing.git""
 S3_BUCKET="YOUR-BUCKET"                                # TODO(AWS): the S3 bucket name
 REGION="ap-south-1"
 ADMIN_USERNAME="admin"                                 # TODO(AWS): the admin's user name
