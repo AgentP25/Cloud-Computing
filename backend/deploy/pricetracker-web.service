@@ -1,0 +1,17 @@
+[Unit]
+Description=PriceCatcher website (gunicorn)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/app
+EnvironmentFile=/opt/app/.env
+Environment=PYTHONUNBUFFERED=1
+# --threads lets /health answer while another request is still being worked on.
+ExecStart=/opt/app/.venv/bin/gunicorn --chdir backend -w 2 --threads 4 -b 0.0.0.0:${PORT} wsgi:app
+User=ec2-user
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

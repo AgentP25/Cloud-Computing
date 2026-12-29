@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare grocery prices across Malaysia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Compare grocery prices across Malaysia</h1>
+    <p class="updated" id="updated" hidden></p>
+    <label class="search-label" for="search">Search for items</label>
+    <input type="search" placeholder="Search for an item, e.g. ayam" id="search" autocomplete="off">
+    <ul id="results"></ul>
+
+    <div class="popular">
+      <a href="item.html?code=1">AYAM</a>
+      <a href="item.html?code=1110">TELUR</a>
+      <a href="item.html?code=263">MINYAK MASAK</a>
+      <a href="item.html?code=1589">GULA</a>
+      <a href="item.html?code=2066">BERAS</a>
+    </div>
+
+    <h2>Browse by state</h2>
+    <a class="whole-country" href="browse.html?state=all">Whole country</a>
+    <div class="grid" id="states"></div>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

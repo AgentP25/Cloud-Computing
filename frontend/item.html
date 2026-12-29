@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Item prices</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wide">
+    <p><a id="back" href="index.html">← Back</a></p>
+    <h1 id="name">Loading...</h1>
+    <p id="subtitle"></p>
+
+    <div class="cards">
+      <div class="card" id="cheapest"></div>
+      <div class="card" id="dearest"></div>
+    </div>
+
+    <section id="trend" hidden>
+      <h2>Price over the last months</h2>
+      <div class="scroll" id="chart"></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Month</th><th>Average</th><th>Lowest</th><th>Highest</th><th>Shops</th></tr>
+          </thead>
+          <tbody id="trend-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <h2 id="table-title"></h2>
+    <div class="scroll">
+      <table>
+        <thead id="head"></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="trend.js"></script>
+  <script src="item.js"></script>
+</body>
+</html>

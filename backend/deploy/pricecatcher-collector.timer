@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the PriceCatcher collector daily after OpenDOSM's 12:00 update
+
+[Timer]
+OnCalendar=*-*-* 12:30:00 Asia/Kuala_Lumpur
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

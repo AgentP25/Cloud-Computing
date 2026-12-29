@@ -1,0 +1,320 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #fafaf9;
+  color: #1c1917;
+}
+
+/* Keeps the page in a neat column in the middle */
+main {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+/* The search bar */
+input {
+  width: 100%;
+  padding: 14px 18px;
+  margin-top: 16px;
+  font: inherit;
+  font-size: 1.15rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 12px;
+}
+
+/* "Prices last updated ..." and the caption above the search bar */
+.updated {
+  margin: 0;
+  color: #78716c;
+  font-size: 0.9rem;
+}
+
+.search-label {
+  display: block;
+  margin-top: 24px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.search-label + input {
+  margin-top: 6px;
+}
+
+/* The row of popular item buttons */
+.popular {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.popular a {
+  padding: 6px 16px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #d6d3d1;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.popular a:hover {
+  border-color: #1c1917;
+}
+
+/* The price table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th, td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #e7e5e4;
+}
+
+
+/* Search results */
+#results {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  text-align: left;
+  background: #fff;
+}
+
+#results li {
+  border-bottom: 1px solid #e7e5e4;
+}
+
+#results li:not(:has(a)), #results a {
+  display: block;
+  padding: 10px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+#results a:hover {
+  background: #f5f5f4;
+}
+
+/* State and category choices: four equal columns */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+/* The list of items */
+.list {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  background: #fff;
+}
+
+.list a {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 18px;
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.list a:hover {
+  background: #f5f5f4;
+}
+
+/* Item page */
+main.wide {
+  max-width: 900px;
+}
+
+td {
+  vertical-align: top;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.card {
+  padding: 16px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-radius: 8px;
+}
+
+.card p {
+  margin: 0;
+}
+
+.big {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.label {
+  color: #78716c;
+  font-size: 0.85rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grid a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 10px 8px;
+  color: inherit;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-radius: 8px;
+}
+
+.grid a:hover {
+  border-color: #1c1917;
+}
+
+/* "Whole country", above the states */
+.whole-country {
+  display: block;
+  margin-bottom: 8px;
+  padding: 16px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  background: #e7e5e4;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+}
+
+.whole-country:hover {
+  border-color: #1c1917;
+}
+
+/* Price trend chart */
+#chart svg {
+  display: block;
+  margin-bottom: 12px;
+  background: #fff;
+  font-size: 12px;
+}
+
+#chart .range {
+  fill: #e7e5e4;
+}
+
+#chart .line {
+  fill: none;
+  stroke: #1c1917;
+  stroke-width: 2;
+}
+
+#chart .month {
+  fill: #78716c;
+}
+
+/* Keeps "RM 9.63" and "2026-09" on one line; narrow screens scroll instead */
+#trend td,
+#dashboard td:first-child {
+  white-space: nowrap;
+}
+
+/* Admin pages */
+#login {
+  max-width: 320px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+#login label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+#login input {
+  margin-top: 6px;
+}
+
+button {
+  margin-top: 16px;
+  padding: 10px 24px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: #1c1917;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+#dashboard h2 {
+  margin-top: 32px;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 4px 2px 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #e7e5e4;
+}
+
+.badge.waiting {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badge.partial {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge.final {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Which server answered */
+footer {
+  padding: 16px;
+  color: #a8a29e;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+footer a {
+  color: inherit;
+}

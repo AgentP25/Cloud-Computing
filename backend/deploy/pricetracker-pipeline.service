@@ -1,0 +1,13 @@
+[Unit]
+Description=Clean the collected PriceCatcher files and load them into the database
+Wants=network-online.target
+After=network-online.target pricecatcher-collector.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/app
+EnvironmentFile=/opt/app/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/app/.venv/bin/python /opt/app/backend/processing/pipeline.py
+User=ec2-user
+# Logs go to journald.

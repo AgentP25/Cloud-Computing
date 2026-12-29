@@ -1,0 +1,12 @@
+[Unit]
+Description=Collect OpenDOSM PriceCatcher raw files into S3
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/app
+EnvironmentFile=/opt/app/.env
+ExecStart=/opt/app/.venv/bin/python /opt/app/backend/collector/pricecatcher_collector.py
+User=ec2-user
+# Logs go to journald; the CloudWatch agent can ship them to a log group.

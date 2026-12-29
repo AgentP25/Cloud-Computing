@@ -1,0 +1,6 @@
+-r collector/requirements.txt
+flask>=3.0
+python-dotenv>=1.0
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+gunicorn>=22.0

@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the PriceCatcher pipeline daily, after the collector's 12:30 run
+
+[Timer]
+OnCalendar=*-*-* 13:00:00 Asia/Kuala_Lumpur
+Persistent=true
+
+[Install]
+WantedBy=timers.target

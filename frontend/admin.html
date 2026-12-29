@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin: data status</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wide">
+    <p><a href="index.html">← Back</a></p>
+    <h1>Data status</h1>
+    <p class="error" id="message" role="alert"></p>
+
+    <form id="login" hidden>
+      <label for="username">User name</label>
+      <input id="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <button type="submit">Log in</button>
+    </form>
+
+    <div id="dashboard" hidden>
+      <p id="summary"></p>
+
+      <h2>Months</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th><th>Status</th><th>Rows collected</th><th>Rows in database</th>
+              <th>Newest price</th><th>Downloaded</th><th>Processed</th>
+            </tr>
+          </thead>
+          <tbody id="months"></tbody>
+        </table>
+      </div>
+
+      <h2>Last collector run</h2>
+      <table><tbody id="collector"></tbody></table>
+
+      <h2>Last pipeline run</h2>
+      <table><tbody id="pipeline"></tbody></table>
+
+      <button type="button" id="logout">Log out</button>
+    </div>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

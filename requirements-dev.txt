@@ -1,0 +1,5 @@
+# For development: the app's own libraries, plus the test and load test tools
+-r backend/requirements.txt
+-r backend/processing/requirements.txt
+pytest>=8
+locust>=2.20
