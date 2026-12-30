@@ -3,49 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin: data status</title>
+  <title>HargaHub admin: data status</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="wide">
-    <p><a href="index.html">← Back</a></p>
+  <header id="top" class="page"></header>
+
+  <main class="page">
     <h1>Data status</h1>
     <p class="error" id="message" role="alert"></p>
 
-    <form id="login" hidden>
+    <form class="card" id="login" hidden>
       <label for="username">User name</label>
       <input id="username" autocomplete="username" required>
       <label for="password">Password</label>
       <input type="password" id="password" autocomplete="current-password" required>
-      <button type="submit">Log in</button>
+      <button type="submit" class="primary">Log in</button>
     </form>
 
     <div id="dashboard" hidden>
-      <p id="summary"></p>
+      <p class="muted" id="summary"></p>
 
-      <h2>Months</h2>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Month</th><th>Status</th><th>Rows collected</th><th>Rows in database</th>
-              <th>Newest price</th><th>Downloaded</th><th>Processed</th>
-            </tr>
-          </thead>
-          <tbody id="months"></tbody>
-        </table>
-      </div>
+      <section class="card">
+        <h2>Ingest</h2>
+        <p class="muted">Asks the worker to run the collector and then the pipeline.</p>
+        <p id="ingest-status" aria-live="polite"></p>
+        <button type="button" class="primary" id="ingest">Run ingest now</button>
+      </section>
 
-      <h2>Last collector run</h2>
-      <table><tbody id="collector"></tbody></table>
+      <section class="card">
+        <h2>Months</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th><th>Status</th><th>Rows collected</th><th>Rows in database</th>
+                <th>Newest price</th><th>Downloaded</th><th>Processed</th>
+              </tr>
+            </thead>
+            <tbody id="months"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <h2>Last pipeline run</h2>
-      <table><tbody id="pipeline"></tbody></table>
+      <section class="card"><h2>Last collector run</h2><table><tbody id="collector"></tbody></table></section>
+      <section class="card"><h2>Last pipeline run</h2><table><tbody id="pipeline"></tbody></table></section>
 
-      <button type="button" id="logout">Log out</button>
+      <button type="button" class="button" id="logout">Log out</button>
     </div>
   </main>
 
+  <script src="lang.js"></script>
   <script src="api.js"></script>
   <script src="admin.js"></script>
 </body>

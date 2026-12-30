@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every minute for an ingest request from the admin page
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

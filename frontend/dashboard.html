@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HargaHub: price dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="top" class="page">
+    <div class="actions" id="actions" hidden>
+      <a class="button" id="csv" data-t="download"></a>
+      <button type="button" class="button" id="share" data-t="share"></button>
+    </div>
+  </header>
+
+  <main class="page">
+    <p id="message" role="alert" data-t="loading"></p>
+    <p><a id="retry" href="index.html" data-t="edit" hidden></a></p>
+
+    <div id="dashboard" hidden>
+      <div class="card showing">
+        <span class="muted" data-t="showingLabel"></span>
+        <span class="tags" id="tags"></span>
+        <a id="edit" data-t="edit"></a>
+      </div>
+
+      <h1 id="title"></h1>
+      <p class="muted" id="subtitle"></p>
+
+      <div class="figures" id="figures"></div>
+
+      <div class="columns wide-left">
+        <section class="card">
+          <div class="card-head">
+            <div><h2 data-t="trend"></h2><p class="muted" id="trend-hint"></p></div>
+            <div class="toggle" id="view">
+              <button type="button" data-view="monthly" data-t="monthly"></button>
+              <button type="button" data-view="daily" id="daily-button"></button>
+            </div>
+          </div>
+          <div id="chart"></div>
+          <p class="muted" id="legend" data-t="riseDrop"></p>
+          <table class="hidden-visually" id="chart-table"></table>
+        </section>
+
+        <section class="card">
+          <h2 data-t="byType"></h2><p class="muted" id="type-hint"></p>
+          <div id="by-type"></div>
+          <p class="note" id="type-note" hidden></p>
+        </section>
+      </div>
+
+      <div class="columns wide-right">
+        <section class="card">
+          <h2 data-t="nearby"></h2><p class="muted" id="nearby-hint"></p>
+          <div id="districts"></div>
+        </section>
+
+        <section class="card">
+          <h2 id="cheapest-title"></h2><p class="muted" id="cheapest-hint"></p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th>#</th><th data-t="store"></th><th data-t="type"></th><th data-t="avg"></th><th data-t="vsArea"></th></tr>
+              </thead>
+              <tbody id="stores"></tbody>
+            </table>
+          </div>
+          <button type="button" class="text-button" id="all-stores" hidden></button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="lang.js"></script>
+  <script src="api.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

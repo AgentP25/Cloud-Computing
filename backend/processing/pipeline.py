@@ -8,6 +8,9 @@ If anything fails, nothing is deleted. The lookup files and _manifest.json are a
 Set DELETE_RAW_AFTER_PROCESSING=false to keep every raw file.
 """
 import os
+import sys
+import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import load
@@ -67,7 +70,32 @@ def record_run(cleaned, loaded, outliers, deleted, kept):
     storage.write_manifest(process.RAW, manifest)
 
 
+@contextmanager
+def only_one_run():
+    """Stops the timed run and one asked for on the admin page from loading at the same time.
+
+    The operating system releases the lock when the program ends, even if it crashes.
+    """
+    with open(os.path.join(tempfile.gettempdir(), "pricetracker-pipeline.lock"), "a") as file:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SystemExit("Another pipeline run is in progress.") from None
+        yield
+
+
 def main():
+    with only_one_run():
+        run_pipeline()
+
+
+def run_pipeline():
     delete = os.environ.get("DELETE_RAW_AFTER_PROCESSING", "true").strip().lower() != "false"
     manifest_before = storage.read_manifest(process.RAW)
 

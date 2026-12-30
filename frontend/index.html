@@ -3,30 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Compare grocery prices across Malaysia</title>
+  <title>HargaHub: compare grocery prices across Malaysia</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>Compare grocery prices across Malaysia</h1>
-    <p class="updated" id="updated" hidden></p>
-    <label class="search-label" for="search">Search for items</label>
-    <input type="search" placeholder="Search for an item, e.g. ayam" id="search" autocomplete="off">
-    <ul id="results"></ul>
+  <header id="top" class="page"><nav id="nav"></nav></header>
 
-    <div class="popular">
-      <a href="item.html?code=1">AYAM</a>
-      <a href="item.html?code=1110">TELUR</a>
-      <a href="item.html?code=263">MINYAK MASAK</a>
-      <a href="item.html?code=1589">GULA</a>
-      <a href="item.html?code=2066">BERAS</a>
-    </div>
+  <main class="page narrow">
+    <p class="eyebrow" data-t="eyebrow"></p>
+    <h1 class="hero" data-t="headline"></h1>
+    <p class="lead" data-t="lead"></p>
 
-    <h2>Browse by state</h2>
-    <a class="whole-country" href="browse.html?state=all">Whole country</a>
-    <div class="grid" id="states"></div>
+    <form class="card search" id="search" autocomplete="off">
+      <section class="step">
+        <div><h2 data-t="where"></h2><p class="muted" data-t="whereHint"></p></div>
+        <div>
+          <div class="toggle" id="mode">
+            <button type="button" data-mode="area" data-t="byArea"></button>
+            <button type="button" data-mode="store" data-t="byStore"></button>
+          </div>
+          <div class="pair" id="area">
+            <label><span data-t="state"></span><select id="state"></select></label>
+            <label><span data-t="district"></span><select id="district"></select></label>
+          </div>
+          <div class="combo" id="store-box" hidden>
+            <label for="store" data-t="storeName"></label>
+            <input type="search" id="store" data-t-placeholder="storeSearch">
+            <ul class="suggestions" id="store-results" hidden></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="step">
+        <div><h2 data-t="premise"></h2><p class="muted" data-t="premiseHint"></p></div>
+        <div>
+          <div class="chips" id="types"></div>
+          <p class="muted" id="types-note" data-t="premiseStore" hidden></p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div><h2><span data-t="item"></span> <span class="required">*</span></h2><p class="muted" data-t="itemHint"></p></div>
+        <div>
+          <div class="chips small" id="groups"></div>
+          <div class="combo">
+            <input type="search" id="item" data-t-placeholder="itemSearch" aria-label="Item">
+            <ul class="suggestions" id="item-results" hidden></ul>
+          </div>
+          <p class="muted" data-t="itemNote"></p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div><h2 data-t="period"></h2><p class="muted" data-t="periodHint"></p></div>
+        <div>
+          <div class="chips" id="periods">
+            <button type="button" class="chip" data-period="3" data-t="last3"></button>
+            <button type="button" class="chip" data-period="6" data-t="last6"></button>
+            <button type="button" class="chip" data-period="custom" data-t="custom"></button>
+          </div>
+          <div class="pair" id="custom" hidden>
+            <label><span data-t="from"></span><select id="from"></select></label>
+            <label><span data-t="to"></span><select id="to"></select></label>
+          </div>
+          <p class="muted" id="stored"></p>
+        </div>
+      </section>
+
+      <div class="summary">
+        <div><p id="chosen"></p><p class="status" id="status" aria-live="polite"></p></div>
+        <button class="primary" id="go" data-t="compareButton" disabled></button>
+      </div>
+    </form>
+
+    <section id="faq">
+      <h2 data-t="faqTitle"></h2>
+      <p class="muted" data-t="faqLead"></p>
+      <details open><summary data-t="q1"></summary><p data-t="a1"></p></details>
+      <details><summary data-t="q2"></summary><p data-t="a2"></p></details>
+      <details><summary data-t="q3"></summary><p data-t="a3"></p></details>
+      <details><summary data-t="q4"></summary><p data-t="a4"></p></details>
+      <details><summary data-t="q5"></summary><p data-t="a5"></p></details>
+      <details><summary data-t="q6"></summary><p data-t="a6"></p></details>
+    </section>
   </main>
 
+  <script src="lang.js"></script>
   <script src="api.js"></script>
   <script src="home.js"></script>
 </body>

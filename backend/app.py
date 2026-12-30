@@ -6,20 +6,23 @@ Then open http://localhost:5000
 It writes nothing to disk and remembers nothing between requests (the admin login lives in a
 signed cookie), so several copies can run behind a load balancer.
 """
+import csv
+import io
 import logging
 import os
 import sys
 import time
 import traceback
-from datetime import date, timedelta
+from datetime import date
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, Response, g, jsonify, request
 from sqlalchemy import exists, func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 import admin
 import cloud
+import dashboard
 import database as db
 
 # One line per message on stdout, so journald (and then CloudWatch) can collect them.
@@ -81,9 +84,7 @@ def month_start(day):
     return day.replace(day=1)
 
 
-def next_month(day):
-    """27 Dec 2026 -> 1 Jan 2027"""
-    return (day.replace(day=28) + timedelta(days=4)).replace(day=1)
+next_month = dashboard.next_month
 
 
 def latest_date(code=None):
@@ -130,9 +131,16 @@ def months_with_prices():
         after = next_month(day)
 
 
+@app.get("/healthz")
+def healthz():
+    """For the load balancer. Leaves the database alone, so a database restart
+    does not get healthy web servers replaced."""
+    return "OK"
+
+
 @app.get("/health")
 def health():
-    """For the load balancer, every few seconds."""
+    """Also checks the database."""
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
@@ -174,7 +182,7 @@ def items():
     rows = query(select(db.items).where(exists(select(db.prices.c.item_code).where(priced))))
     rows.sort(key=lambda r: r["item"])
     return jsonify([{"code": r["item_code"], "name": r["item"], "unit": r["unit"],
-                     "category": r["item_category"]} for r in rows])
+                     "category": r["item_category"], "group": r["item_group"]} for r in rows])
 
 
 @app.get("/api/items/<int:code>")
@@ -239,6 +247,78 @@ def item_trend(code):
         return jsonify({"error": "Item not found."}), 404
     state = request.args.get("state")
     return jsonify([month_prices(code, month, state) for month in months_with_prices()])
+
+
+@app.get("/api/options")
+def options():
+    """What the search form offers."""
+    s = db.shops.c
+    places = {}
+    for row in query(select(s.state, s.district).where(s.state != "").distinct()):
+        places.setdefault(row["state"], []).append(row["district"])
+    return jsonify({"states": [{"name": state, "districts": sorted(d for d in places[state] if d)}
+                               for state in sorted(places)],
+                    "premise_types": list(dashboard.PREMISE_TYPES),
+                    "months": months_with_prices()})
+
+
+@app.get("/api/stores")
+def stores():
+    """Stores whose name contains ?q= (two letters or more), names starting with it first."""
+    typed = (request.args.get("q") or "").strip().lower()
+    if len(typed) < 2:
+        return jsonify([])
+    s = db.shops.c
+    found = query(select(s.premise_code.label("code"), s.premise.label("name"), s.district, s.state)
+                  .where(func.lower(s.premise).contains(typed, autoescape=True)))
+    found.sort(key=lambda r: (not r["name"].lower().startswith(typed), r["name"]))
+    return jsonify(found[:10])
+
+
+def view_asked_for():
+    """The item, place and period in the address, as arguments for dashboard.py."""
+    args = request.args
+    code, store = args.get("item", type=int), args.get("store", type=int)
+    if code is None:
+        raise dashboard.BadRequest("Choose an item.")
+    if args.get("store") and store is None:
+        raise dashboard.BadRequest("Unknown store.")
+    return dict(code=code, store=store, state=args.get("state"), district=args.get("district") or None,
+                types=args.getlist("type"), period=args.get("period"), start=args.get("from"),
+                end=args.get("to"))
+
+
+@app.errorhandler(dashboard.BadRequest)
+def bad_request(error):
+    return jsonify({"error": str(error)}), 400
+
+
+@app.errorhandler(dashboard.NotFound)
+def not_found(error):
+    return jsonify({"error": str(error)}), 404
+
+
+@app.get("/api/dashboard")
+def dashboard_figures():
+    return jsonify(dashboard.build(query, months_with_prices(), **view_asked_for()))
+
+
+def spreadsheet_safe(value):
+    """Stops a spreadsheet from running a name as a formula."""
+    return "'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@")) else value
+
+
+@app.get("/api/dashboard.csv")
+def dashboard_csv():
+    rows = dashboard.records(query, months_with_prices(), **view_asked_for())
+    text_file = io.StringIO()
+    writer = csv.writer(text_file)
+    writer.writerow(["date", "item", "unit", "store", "premise_type", "district", "state", "price_rm"])
+    for row in rows:
+        writer.writerow([spreadsheet_safe(value) for value in row.values()])
+    # The first character tells Excel the file is UTF-8.
+    return Response("\ufeff" + text_file.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=prices.csv"})
 
 
 def rows_per_month():

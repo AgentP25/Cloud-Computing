@@ -8,7 +8,7 @@ import logging
 import os
 import sys
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, current_app, jsonify, request, session
 from werkzeug.security import check_password_hash
@@ -91,9 +91,40 @@ def me():
     return jsonify({"logged_in": logged_in()})
 
 
+def raw_folder():
+    """Where the raw files are when they are on this computer."""
+    return db.ROOT / os.environ.get("PC_LOCAL_DIR", "./data") / storage.raw_prefix()
+
+
+def ingest_state():
+    """The last ingest asked for on the admin page: {} if none."""
+    folder = raw_folder()
+    request_note = storage.read_json(folder, storage.INGEST_REQUEST)
+    status = storage.read_json(folder, storage.INGEST_STATUS)
+    if request_note.get("requested_at") != status.get("requested_at"):
+        return {"requested_at": request_note.get("requested_at")}  # still waiting for the worker
+    return status
+
+
+@admin.post("/api/admin/ingest")
+def request_ingest():
+    """Leave a note for the worker. The website itself never collects or loads anything."""
+    if not logged_in():
+        return jsonify({"error": "Please log in."}), 401
+    try:
+        state = ingest_state()
+        if not state.get("requested_at") or state.get("finished_at"):
+            state = {"requested_at": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")}
+            storage.write_json(raw_folder(), storage.INGEST_REQUEST, state)
+    except (Exception, SystemExit) as error:
+        log.error("could not ask for an ingest: %s", type(error).__name__)
+        return jsonify({"error": "The request could not be saved."}), 500
+    return jsonify(state), 202
+
+
 def read_manifest():
     """The collector's manifest, or None if it cannot be read."""
-    folder = db.ROOT / os.environ.get("PC_LOCAL_DIR", "./data") / storage.raw_prefix()
+    folder = raw_folder()
     try:
         return storage.read_manifest(folder)
     except (Exception, SystemExit) as error:  # SystemExit: S3_BUCKET is not set
@@ -107,7 +138,13 @@ def status_report(last_updated, rows_per_month, instance):
     found = manifest or {}
     months = {month: {field: entry.get(field) for field in MONTH_FIELDS}
               for month, entry in found.get("months", {}).items()}
+    try:
+        ingest = ingest_state()
+    except (Exception, SystemExit) as error:
+        log.error("could not read the ingest request: %s", type(error).__name__)
+        ingest = {}
     return {
+        "ingest": ingest,
         "last_updated": last_updated,
         "database_rows": rows_per_month,
         "manifest_readable": manifest is not None,

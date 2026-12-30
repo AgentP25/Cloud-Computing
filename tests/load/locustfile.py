@@ -26,7 +26,21 @@ class Visitor(HttpUser):
         self.client.get("/api/info")
         self.client.get("/api/items")
 
-    @task(5)
+    @task(4)
+    def dashboard(self):
+        if not self.states:
+            return
+        params = {"item": random.choice(POPULAR), "state": random.choice(self.states),
+                  "period": random.choice(("3", "6"))}
+        with self.client.get("/api/dashboard", params=params, name="/api/dashboard", catch_response=True) as response:
+            if response.status_code == 404:  # not every item is sold in every state
+                response.success()
+
+    @task(1)
+    def search_form(self):
+        self.client.get("/api/options")
+
+    @task(2)
     def popular_item(self):
         code = random.choice(POPULAR)
         state = random.choice(self.states) if self.states and random.random() < 0.3 else None

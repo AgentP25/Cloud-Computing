@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import func, select, text
+from sqlalchemy import Date, func, insert as sql_insert, literal, select, text
 from sqlalchemy.exc import OperationalError
 
 import storage
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import database as db  # noqa: E402
 
 BATCH = 100_000  # rows per transaction, so other users of the database never wait long
-TABLES = ("items", "shops", "prices")
+TABLES = ("items", "shops", "prices", "monthly_stats")
 
 
 def insert(connection, table, frame):
@@ -50,8 +50,27 @@ def insert_in_batches(engine, table, frame):
             insert(connection, table, frame.iloc[start:start + BATCH])
 
 
+def summarise(connection, new, month):
+    """Fill monthly_stats_new for one month ("2026-09") from the price rows just loaded."""
+    first = date.fromisoformat(f"{month}-01")
+    p, s = new.prices.c, new.shops.c
+    per_shop = (select(p.item_code, p.premise_code, func.count().label("records"),
+                       func.avg(p.price).label("average"), func.min(p.price).label("lowest"),
+                       func.max(p.price).label("highest"))
+                .where(p.date >= first, p.date < (first + timedelta(days=32)).replace(day=1))
+                .group_by(p.item_code, p.premise_code)).subquery()
+    c = per_shop.c
+    place = (s.state, s.district, s.premise_type)
+    rows = (select(literal(first, Date), c.item_code, *place, func.count(), func.sum(c.records),
+                   func.sum(c.average), func.min(c.lowest), func.max(c.highest))
+            .join_from(per_shop, new.shops, c.premise_code == s.premise_code)
+            .group_by(c.item_code, *place))
+    names = [column.name for column in new.monthly_stats.columns]
+    connection.execute(sql_insert(new.monthly_stats).from_select(names, rows))
+
+
 def fill_new_tables(engine, folder, files):
-    """Create items_new, shops_new and prices_new and fill them. Returns the number of price rows."""
+    """Create the "_new" tables and fill them. Returns the number of price rows."""
     new = db.make_tables("_new")
     with engine.begin() as connection:
         new.metadata.drop_all(connection)  # left over from a failed run
@@ -73,8 +92,13 @@ def fill_new_tables(engine, folder, files):
     print("Adding indexes so searches are fast ...")
     run = int(time.time() * 1000)  # index names must differ from the ones still in use
     with engine.begin() as connection:
-        for name, columns in db.PRICE_INDEXES.items():
-            connection.execute(text(f"CREATE INDEX {name}_{run} ON prices_new ({columns})"))
+        for name, (table, columns) in db.INDEXES.items():
+            connection.execute(text(f"CREATE INDEX {name}_{run} ON {table}_new ({columns})"))
+    print("Working out the monthly figures ...")
+    for file in files:
+        with engine.begin() as connection:
+            summarise(connection, new, file.stem.removeprefix("prices_"))
+    with engine.begin() as connection:
         for name in TABLES:
             connection.execute(text(f"ANALYZE {name}_new"))  # lets the database plan searches well
         stored = connection.scalar(select(func.count()).select_from(new.prices))

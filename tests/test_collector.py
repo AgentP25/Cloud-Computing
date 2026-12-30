@@ -21,13 +21,33 @@ def make(*files):
 
 
 def test_target_months_before_the_24th():
-    months = collector.target_months(date(2026, 1, 23), collector.Config())
+    cfg = collector.Config(check_start_day=24)
+    months = collector.target_months(date(2026, 1, 23), cfg)
     assert months == [("2025-10", False), ("2025-11", False), ("2025-12", False)]
 
 
 def test_target_months_from_the_24th():
-    months = collector.target_months(date(2026, 1, 24), collector.Config())
+    months = collector.target_months(date(2026, 1, 24), collector.Config(check_start_day=24))
     assert months[-1] == ("2026-01", True) and len(months) == 4
+
+
+def test_current_month_from_the_1st_by_default(monkeypatch):
+    monkeypatch.delenv("PC_CHECK_START_DAY", raising=False)
+    assert collector.target_months(date(2026, 1, 1), collector.Config())[-1] == ("2026-01", True)
+
+
+def test_current_month_is_fetched_again_when_it_changes(monkeypatch):
+    fetched = []
+    monkeypatch.setattr(collector, "remote_info", lambda *args: {"etag": "new", "last_modified": ""})
+    monkeypatch.setattr(collector, "download", lambda session, url, dest, timeout: fetched.append(url) or 1)
+    monkeypatch.setattr(collector, "validate_month_file",
+                        lambda path, key: {"rows": 1, "min_date": "2026-09-01", "max_date": "2026-09-09"})
+    job = make(NAME)
+    job.store.upload = lambda local, name: None
+    job.store.describe = lambda name: name
+    job.manifest["months"]["2026-09"] = {"etag": "old", "status": "partial"}
+    job.collect_month("2026-09", True, datetime.fromisoformat("2026-09-10T13:00:00"))
+    assert len(fetched) == 1
 
 
 NAME = "pricecatcher_2026-09.parquet"

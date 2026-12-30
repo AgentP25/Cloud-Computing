@@ -1,5 +1,4 @@
 // The admin page: a login form, then the data status dashboard.
-const byId = (id) => document.getElementById(id);
 const message = byId("message");
 const form = byId("login");
 const dashboard = byId("dashboard");
@@ -71,9 +70,24 @@ function showDashboard(data) {
     ["Raw files kept", kept.join("; ") || "none"],
   ] : [["Time", "No run recorded"]]);
 
+  showIngest(data.ingest);
   form.hidden = true;
   dashboard.hidden = false;
 }
+
+// Says where the last requested ingest has got to, and checks again while it is under way.
+function showIngest(state) {
+  const busy = Boolean(state.requested_at) && !state.finished_at;
+  let text = "No ingest has been requested.";
+  if (state.finished_at) text = (state.ok ? "Finished " : "Failed ") + time(state.finished_at) + ".";
+  else if (state.started_at) text = "Running since " + time(state.started_at) + " ...";
+  else if (busy) text = "Requested " + time(state.requested_at) + ". Waiting for the worker ...";
+  byId("ingest-status").textContent = text;
+  byId("ingest").disabled = busy;
+  clearTimeout(waiting);
+  if (busy) waiting = setTimeout(() => load().catch(report), 5000);
+}
+let waiting;
 
 async function load() {
   message.textContent = "";
@@ -106,7 +120,12 @@ form.addEventListener("submit", (event) => {
     .catch(report);
 });
 
+byId("ingest").addEventListener("click", () => {
+  send("/api/admin/ingest").then(showIngest).catch(report);
+});
+
 byId("logout").addEventListener("click", () => {
+  clearTimeout(waiting);
   send("/api/logout").then(load).catch(report);
 });
 

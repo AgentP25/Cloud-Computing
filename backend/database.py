@@ -13,8 +13,8 @@ load_dotenv(ROOT / ".env")
 
 
 def database_url():
-    # TODO(DB): for Amazon RDS set DATABASE_URL (in .env; on EC2 it comes from SSM) to
-    # postgresql://user:password@<rds-endpoint>:5432/pricetracker?sslmode=require
+    # For Amazon RDS: postgresql://user:password@<rds-endpoint>:5432/pricetracker?sslmode=require
+    # On EC2 the user-data script builds it from the settings in SSM and puts it in .env.
     url = os.environ.get("DATABASE_URL") or "sqlite:///data/pricetracker.db"
     if url.startswith("sqlite:///"):
         # A relative path means "from the project folder", wherever the script is run.
@@ -50,7 +50,7 @@ def make_engine(read_only=False):
 
 
 def make_tables(suffix=""):
-    """The three tables. load.py fills copies ending in "_new" and then swaps them in."""
+    """The tables. load.py fills copies ending in "_new" and then swaps them in."""
     metadata = MetaData()
     items = Table(
         "items" + suffix, metadata,
@@ -69,11 +69,23 @@ def make_tables(suffix=""):
         Column("date", Date), Column("premise_code", Integer),
         Column("item_code", Integer), Column("price", Float),
     )
-    return SimpleNamespace(metadata=metadata, items=items, shops=shops, prices=prices)
+    # Worked out by load.py: one row per month, item, district and kind of shop.
+    monthly_stats = Table(
+        "monthly_stats" + suffix, metadata,
+        Column("month", Date), Column("item_code", Integer),
+        Column("state", Text), Column("district", Text), Column("premise_type", Text),
+        Column("shops", Integer), Column("records", Integer),
+        Column("sum_average", Float),  # the sum of each shop's average: divide by shops
+        Column("lowest", Float), Column("highest", Float),
+    )
+    return SimpleNamespace(metadata=metadata, items=items, shops=shops, prices=prices,
+                           monthly_stats=monthly_stats)
 
 
 _tables = make_tables()
 items, shops, prices = _tables.items, _tables.shops, _tables.prices
+monthly_stats = _tables.monthly_stats
 
-# Indexes on the prices table, created by load.py after the rows are in.
-PRICE_INDEXES = {"prices_by_item": "item_code, date", "prices_by_date": "date"}
+# Created by load.py after the rows are in: name -> (table, columns)
+INDEXES = {"prices_by_item": ("prices", "item_code, date"), "prices_by_date": ("prices", "date"),
+           "stats_by_item": ("monthly_stats", "item_code, month")}

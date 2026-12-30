@@ -1,14 +1,15 @@
 # PriceCatcher Price Checker (CSC3074 Cloud Computing group project)
 
-A website that shows the cheapest and most expensive shop for grocery items across Malaysia,
-and how the price changed over the months, using OpenDOSM PriceCatcher data (https://open.dosm.gov.my/data-catalogue/pricecatcher).
+**HargaHub** is a website that shows grocery prices across Malaysia: pick an area or a store, an item
+and a period, and see the average price, how it changed, and the cheapest stores. It uses OpenDOSM PriceCatcher data (https://open.dosm.gov.my/data-catalogue/pricecatcher).
 
-**Putting it on AWS?** Read [HANDOVER.md](backend/deploy/HANDOVER.md).
+**Putting it on AWS?** See [Moving to AWS](#moving-to-aws).
 
 | Folder or file | What it does |
 |---|---|
 | `backend/app.py` | Flask: serves the website and the API |
-| `backend/admin.py` | the admin login and the data behind the status page |
+| `backend/admin.py` | the admin login, the status page's data and the ingest request |
+| `backend/dashboard.py` | the figures behind the dashboard |
 | `backend/make_admin_password.py` | makes the admin password hash |
 | `backend/check_connectivity.py` | checks the database, S3, OpenDOSM and the server |
 | `backend/database.py` | the database tables; SQLite or PostgreSQL |
@@ -52,6 +53,13 @@ Open http://localhost:5000. Press `Ctrl+C` to stop.
 
 The admin page (the "Admin" link at the bottom of each page) needs a login first: see
 [Admin login](#admin-login).
+
+The **Run ingest now** button on the admin page only leaves a note for the worker. To have it handled
+on your PC, keep this running in another window:
+
+```powershell
+.\.venv\Scripts\python.exe backend\processing\ingest_worker.py --watch
+```
 
 For newer prices, repeat steps 2 and 3. The website can stay running meanwhile, and nothing gets
 duplicated.
@@ -124,8 +132,9 @@ a price above the item's median for that month times `OUTLIER_FACTOR`, or below 
 it. Items with fewer than 5 prices in the month are left alone. Months cleaned before this rule keep
 their outliers until downloaded again (see above).
 
-While loading, rows go into new tables (`items_new`, `shops_new`, `prices_new`) that are swapped in by
-renaming at the end, so the website keeps working.
+While loading, rows go into new tables (`items_new`, `shops_new`, `prices_new`, `monthly_stats_new`)
+that are swapped in by renaming at the end, so the website keeps working. `monthly_stats` holds each
+month's figures per item, district and premise type, so the dashboard's filters stay fast.
 
 ## Database
 
@@ -144,9 +153,15 @@ such as `@ : / # ?` in the password URL-encoded (`%40 %3A %2F %23 %3F`).
 
 | Address | Returns |
 |---|---|
+| `GET /healthz` | `OK` without touching the database; for the load balancer |
 | `GET /health` | `{"status": "ok", "instance": "..."}`, or 503 if the database is unreachable |
 | `GET /api/info` | date of the newest price and the months held |
 | `GET /api/states` | state names |
+| `GET /api/options` | states with their districts, premise types and stored months |
+| `GET /api/stores?q=` | up to 10 stores whose name contains the text (2 letters or more) |
+| `GET /api/dashboard?item=&state=` | everything on the dashboard. Also `district=`, `type=` (repeatable), `store=`, and `period=3` or `6`, or `from=` and `to=` |
+| `GET /api/dashboard.csv` | the price records of the same view; same parameters |
+| `POST /api/admin/ingest` | asks the worker to run an ingest; 401 without login |
 | `GET /api/items?state=` | items with prices, optionally only those in a state |
 | `GET /api/items/<code>?state=` | cheapest and most expensive shop, by state or district |
 | `GET /api/items/<code>/trend?state=` | for each month: average, lowest and highest price, and the number of shops. The average counts each shop once |
@@ -165,7 +180,7 @@ Set in `.env` (see `.env.example`). Keep comments on their own lines.
 | `PC_LOCAL_DIR` | `./data` | folder for local files |
 | `PC_PREFIX` | `raw/pricecatcher` | folder of the raw files, locally and in the bucket |
 | `S3_BUCKET` | (none) | bucket name, for `s3` mode |
-| `AWS_REGION` | `ap-south-1` | AWS region (Mumbai) |
+| `AWS_REGION` | `us-east-1` | AWS region (N. Virginia) |
 | `DATABASE_URL` | `sqlite:///data/pricetracker.db` | the database |
 | `PORT` | `5000` | port of the website |
 | `OUTLIER_FACTOR` | `5` | cleaning drops prices further than this factor from the median |
@@ -175,7 +190,7 @@ Set in `.env` (see `.env.example`). Keep comments on their own lines.
 | `SESSION_COOKIE_SECURE` | `false` | `true` once the site uses HTTPS |
 | `DELETE_RAW_AFTER_PROCESSING` | `true` | delete raw price files after a successful load |
 | `PC_MONTHS_BACK` | `3` | completed months the collector keeps collected |
-| `PC_CHECK_START_DAY` | `24` | day of the month to start checking for the current month |
+| `PC_CHECK_START_DAY` | `1` | day of the month to start checking for the current month |
 | `PC_FINAL_GRACE_DAYS` | `7` | days after month end before a partial month counts as final |
 | `PC_CW_NAMESPACE` | (empty) | CloudWatch namespace for collector metrics; empty turns them off |
 | `PC_BASE_URL` | OpenDOSM storage | where the collector downloads from |
@@ -186,7 +201,7 @@ Set in `.env` (see `.env.example`). Keep comments on their own lines.
 It runs once a day on the worker (12:30 Kuala Lumpur time, after OpenDOSM's 12:00 update).
 
 1. **Backfill:** makes sure the last 3 completed months are collected.
-2. **Current month:** from the 24th, checks for this month's file each day until it gets it.
+2. **Current month:** checks for this month's file every run, and downloads it again when it has changed.
 3. **Finalising:** a month downloaded before it ended is `partial`. After it ends it is downloaded again,
    and marked `final` once its data reaches the last day, or 7 days after the month ends.
 4. **Lookups:** the item and shop lists are downloaded again only when they change.
@@ -200,21 +215,37 @@ Options: `--today 2026-12-24` pretends it is another day; `-v` shows more detail
 
 ## Moving to AWS
 
-The steps are in [HANDOVER.md](backend/deploy/HANDOVER.md). Every place that needs filling in:
+The launch templates use `backend/deploy/web-user-data.sh` (web servers) and
+`backend/deploy/worker-user-data.sh` (the one worker). Both clone the default branch of this
+repository, so changes must be merged there before a new server gets them.
 
-| Mark | File | What to put there |
+The load balancer's target group uses port 8000 and the health check path `/healthz`.
+
+The scripts read these from SSM Parameter Store, in `us-east-1`:
+
+| Parameter | Type | Needed by |
 |---|---|---|
-| `TODO(DB)` | `backend/database.py` | the RDS address, as `DATABASE_URL` (on EC2, from SSM `/pricetracker/DATABASE_URL`) |
-| `TODO(AWS)` | `backend/processing/storage.py` (`bucket_name`) | set `S3_BUCKET` to the bucket name |
-| `TODO(AWS)` | `backend/processing/storage.py` (`s3_client`) | give the instance role the permissions in `iam-policy.json` |
-| `TODO(AWS)` | `backend/deploy/web-user-data.sh` | repository URL and bucket name; create the SSM parameters first |
-| `TODO(AWS)` | `backend/deploy/web-user-data.sh` (`ADMIN_USERNAME`) | the admin's user name |
-| `TODO(AWS)` | `backend/deploy/web-user-data.sh` and `backend/admin.py` (`SESSION_COOKIE_SECURE`) | `true` once the site uses HTTPS |
-| `TODO(AWS)` | SSM Parameter Store | `/pricetracker/DATABASE_URL`, `/pricetracker/SECRET_KEY`, `/pricetracker/ADMIN_PASSWORD_HASH` (all SecureString) |
-| `TODO(AWS)` | `backend/deploy/worker-user-data.sh` | repository URL and bucket name; create the SSM parameter first |
+| `/hargahub/db_host` | String | web and worker: the RDS address, without the port |
+| `/hargahub/db_name` | String | web and worker |
+| `/hargahub/db_user` | String | web and worker |
+| `/hargahub/db_password` | SecureString | web and worker |
+| `/hargahub/secret_key` | SecureString | web, optional: without it the admin login is off |
+| `/hargahub/admin_password_hash` | SecureString | web, optional: without it the admin login is off |
 
-Also replace `YOUR-BUCKET` in `backend/deploy/iam-policy.json` (JSON cannot hold a comment).
+The bucket name and region are set at the top of each script. Set `SESSION_COOKIE_SECURE` to
+`true` in the web script once the site uses HTTPS.
+
+`backend/deploy/iam-policy.json` is not used: Learner Lab instances run with `LabRole`. It lists the
+permissions the servers need, for an account where you can create roles.
 
 Then run `backend/check_connectivity.py` on each new server.
+
+**Updating servers that run an earlier version:** update the worker first (copy the
+`pricetracker-ingest` units, `systemctl enable --now pricetracker-ingest.timer`, and run the pipeline),
+then refresh the web servers. The dashboard does not work until the pipeline has created `monthly_stats`.
+
+If web servers and the worker get separate IAM roles, the web role also needs `s3:GetObject` on
+`raw/pricecatcher/_*.json` (status page) and `s3:PutObject` on
+`raw/pricecatcher/_ingest_request.json` (ingest button).
 
 `backend/cloud.py` needs no changes: it reads the instance ID by itself on EC2.

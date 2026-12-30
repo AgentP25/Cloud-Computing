@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the collector and pipeline if an admin asked for it
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/app
+EnvironmentFile=/opt/app/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/app/.venv/bin/python /opt/app/backend/processing/ingest_worker.py
+User=ec2-user

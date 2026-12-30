@@ -22,11 +22,11 @@ def tables():
 def test_load_counts_rows_and_swaps_tables(tmp_path, database):
     write_cleaned(tmp_path, {"2026-09": SEPTEMBER, "2026-10": OCTOBER})
     assert load.load(tmp_path) == {"2026-09": len(SEPTEMBER), "2026-10": len(OCTOBER)}
-    assert tables() == ["items", "prices", "shops"]  # no "_new" tables left behind
+    assert tables() == ["items", "monthly_stats", "prices", "shops"]  # no "_new" tables left behind
 
 
 def test_second_load_replaces_the_data(tmp_path, database):
     write_cleaned(tmp_path, {"2026-09": SEPTEMBER, "2026-10": OCTOBER})
     load.load(tmp_path)
     assert load.load(tmp_path) == {"2026-09": len(SEPTEMBER), "2026-10": len(OCTOBER)}
-    assert tables() == ["items", "prices", "shops"]
+    assert tables() == ["items", "monthly_stats", "prices", "shops"]

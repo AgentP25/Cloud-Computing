@@ -23,7 +23,7 @@
       "Sid": "ReadSettings",
       "Effect": "Allow",
       "Action": "ssm:GetParameter",
-      "Resource": "arn:aws:ssm:ap-south-1:*:parameter/pricetracker/*"
+      "Resource": "arn:aws:ssm:us-east-1:*:parameter/hargahub/*"
     },
     {
       "Sid": "CollectorMetrics",

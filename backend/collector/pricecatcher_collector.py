@@ -6,9 +6,9 @@ Downloads OpenDOSM PriceCatcher files and stores the raw copies in S3
 
 What one run does:
   1. Backfill: makes sure the last MONTHS_BACK *completed* months are stored.
-  2. Current month: from CHECK_START_DAY (default the 24th) onwards, checks
-     whether this month's file is available. If not, the next run tries again,
-     and so on until it gets it. Once stored, it stops checking.
+  2. Current month: from CHECK_START_DAY (default the 1st) onwards, checks
+     every run for this month's file, and downloads it again whenever it has
+     changed.
   3. A month stored before it ended is marked "partial". After the month ends,
      step 1 re-downloads it once to get the final, complete version.
   4. Refreshes the item and premise lookup tables when they change.
@@ -75,10 +75,10 @@ class Config:
     prefix: str = _env("PC_PREFIX", "raw/pricecatcher")
     local_dir: str = _env("PC_LOCAL_DIR", "./data")
     months_back: int = _env_int("PC_MONTHS_BACK", 3)
-    check_start_day: int = _env_int("PC_CHECK_START_DAY", 24)
+    check_start_day: int = _env_int("PC_CHECK_START_DAY", 1)
     final_grace_days: int = _env_int("PC_FINAL_GRACE_DAYS", 7)
     cw_namespace: str = _env("PC_CW_NAMESPACE", "")        # e.g. "PriceTracker"; empty = off
-    aws_region: str = _env("AWS_REGION", "ap-south-1")
+    aws_region: str = _env("AWS_REGION", "us-east-1")
     timeout: int = _env_int("PC_HTTP_TIMEOUT", 60)
 
 
@@ -297,10 +297,6 @@ class Collector:
 
         if entry and entry.get("status") == "final" and self._have(key, name, entry, now):
             log.info("%s: already final, skipping", key)
-            self.stats["skipped"] += 1
-            return
-        if is_current and entry and self._have(key, name, entry, now):
-            log.info("%s: current month already collected, stop checking until month ends", key)
             self.stats["skipped"] += 1
             return
 
