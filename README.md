@@ -189,7 +189,7 @@ Set in `.env` (see `.env.example`). Keep comments on their own lines.
 | `SECRET_KEY` | (none) | signs the login cookie, the same on every web server; empty switches the login off |
 | `SESSION_COOKIE_SECURE` | `false` | `true` once the site uses HTTPS |
 | `DELETE_RAW_AFTER_PROCESSING` | `true` | delete raw price files after a successful load |
-| `PC_MONTHS_BACK` | `3` | completed months the collector keeps collected |
+| `PC_MONTHS_BACK` | `3` | completed months the collector keeps collected (the AWS worker script sets `6`) |
 | `PC_CHECK_START_DAY` | `1` | day of the month to start checking for the current month |
 | `PC_FINAL_GRACE_DAYS` | `7` | days after month end before a partial month counts as final |
 | `PC_CW_NAMESPACE` | (empty) | CloudWatch namespace for collector metrics; empty turns them off |
